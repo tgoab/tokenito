@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tokenito</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Arvo:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arvo', serif;
+            background-color: #e8e8e8;
+            color: #1a1a1a;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background-color: #fafafa;
+            border-radius: 12px;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 4rem);
+        }
+
+        header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #fafafa;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .stats {
+            display: flex;
+            gap: 2rem;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .stat {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            color: #1a1a1a;
+        }
+
+        .main {
+            flex: 1;
+            display: flex;
+        }
+
+        .panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-left {
+            border-right: 1px solid #e0e0e0;
+            background: #fafafa;
+        }
+
+        .panel-right {
+            background: #fff;
+        }
+
+        .panel-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .panel-content {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100%;
+            min-height: 400px;
+            background: transparent;
+            border: none;
+            font-family: 'Arvo', serif;
+            font-size: 1rem;
+            line-height: 1.8;
+            resize: none;
+            color: #1a1a1a;
+        }
+
+        textarea:focus {
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: #bbb;
+        }
+
+        .tokens-display {
+            line-height: 2.2;
+            min-height: 400px;
+        }
+
+        .token {
+            display: inline;
+            padding: 0.15rem 0.05rem;
+            border-radius: 3px;
+            font-size: 1rem;
+            cursor: default;
+            transition: all 0.1s ease;
+            border-bottom: 2px solid;
+        }
+
+        .token:hover {
+            filter: brightness(0.95);
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            text-transform: none;
+            letter-spacing: 0;
+            color: #888;
+        }
+
+        .toggle {
+            width: 32px;
+            height: 18px;
+            background: #ddd;
+            border-radius: 9px;
+            position: relative;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle.active {
+            background: #1a1a1a;
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle.active::after {
+            transform: translateX(14px);
+        }
+
+        .tooltip {
+            position: fixed;
+            background: #1a1a1a;
+            color: #fff;
+            padding: 0.5rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+            font-family: 'Arvo', serif;
+        }
+
+        .tooltip.visible {
+            display: block;
+        }
+
+        .placeholder-text {
+            color: #bbb;
+            font-style: italic;
+        }
+
+        .loading {
+            color: #888;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 4rem;
+            }
+
+            .container {
+                min-height: calc(100vh - 2rem);
+            }
+
+            .main {
+                flex-direction: column;
+            }
+            
+            .panel-left {
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+            
+            .stats {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+    <header>
+        <div>
+            <h1>Tokenito</h1>
+            <p>A tokenizer trained with "A room of one's own" by Virginia Woolf</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat">
+                <span>Tokens:</span>
+                <span class="stat-value" id="statTokens">0</span>
+            </div>
+            <div class="stat">
+                <span>Characters:</span>
+                <span class="stat-value" id="statChars">0</span>
+            </div>
+            <div class="stat">
+                <span>Ratio:</span>
+                <span class="stat-value" id="statRatio">0.00</span>
+            </div>
+            <div class="stat">
+                <span>Vocab:</span>
+                <span class="stat-value" id="statVocab">-</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="panel panel-left">
+            <div class="panel-header">
+                <span>Input</span>
+            </div>
+            <div class="panel-content">
+                <textarea id="inputText" placeholder="Type or paste text here..." oninput="tokenizeInput()"></textarea>
+            </div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="panel-header">
+                <span>Tokens</span>
+                <div class="controls">
+                    <div class="toggle-container">
+                        <span>IDs</span>
+                        <div class="toggle" id="idsToggle" onclick="toggleIds()"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-content">
+                <div class="tokens-display" id="tokensDisplay">
+                    <span class="loading">Loading tokenizer...</span>
+                </div>
+            </div>
+        </div>
+    </main>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        class TokenitoRegex {
+            constructor(mergesData) {
+                this.GPT4_SPLIT_PATTERN = /(?:'(?:s|d|m|t|ll|ve|re|S|D|M|T|LL|VE|RE))|[^\r\n\p{L}\p{N}]?\p{L}+|\p{N}{1,3}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]|\s+(?!\S)|\s+/gu;
+                
+                this.merges = {};
+                for (const m of mergesData) {
+                    const key = `${m.pair[0]},${m.pair[1]}`;
+                    this.merges[key] = m.new_id;
+                }
+                
+                this._vocab = {};
+                for (let idx = 0; idx < 256; idx++) {
+                    this._vocab[idx] = [idx];
+                }
+                for (const m of mergesData) {
+                    this._vocab[m.new_id] = [...this._vocab[m.pair[0]], ...this._vocab[m.pair[1]]];
+                }
+            }
+
+            _toUtf(text) {
+                return Array.from(new TextEncoder().encode(text));
+            }
+
+            _fromUtf(bytes) {
+                return new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(bytes));
+            }
+
+            _getStats(tokens) {
+                const stats = new Map();
+                for (let i = 0; i < tokens.length - 1; i++) {
+                    const pair = `${tokens[i]},${tokens[i + 1]}`;
+                    stats.set(pair, (stats.get(pair) || 0) + 1);
+                }
+                return stats;
+            }
+
+            _merge(tokens, pair, newTok) {
+                const [p0, p1] = pair;
+                const newTokens = [];
+                let i = 0;
+                while (i < tokens.length) {
+                    if (i < tokens.length - 1 && tokens[i] === p0 && tokens[i + 1] === p1) {
+                        newTokens.push(newTok);
+                        i += 2;
+                    } else {
+                        newTokens.push(tokens[i]);
+                        i += 1;
+                    }
+                }
+                return newTokens;
+            }
+
+            get vocabSize() {
+                return Object.keys(this._vocab).length;
+            }
+
+            getChunks(text) {
+                return text.match(this.GPT4_SPLIT_PATTERN) || [];
+            }
+
+            encode(text) {
+                const chunks = this.getChunks(text);
+                const allTokens = [];
+
+                for (const chunk of chunks) {
+                    let tokens = this._toUtf(chunk);
+                    
+                    while (tokens.length >= 2) {
+                        const stats = this._getStats(tokens);
+                        let minPair = null;
+                        let minRank = Infinity;
+
+                        for (const pairStr of stats.keys()) {
+                            const rank = this.merges[pairStr] !== undefined ? this.merges[pairStr] : Infinity;
+                            if (rank < minRank) {
+                                minRank = rank;
+                                minPair = pairStr;
+                            }
+                        }
+
+                        if (minPair === null || this.merges[minPair] === undefined) break;
+
+                        const [p0, p1] = minPair.split(',').map(Number);
+                        tokens = this._merge(tokens, [p0, p1], this.merges[minPair]);
+                    }
+
+                    allTokens.push(...tokens);
+                }
+
+                return allTokens;
+            }
+
+            decode(tokens) {
+                const bytes = [];
+                for (const idx of tokens) {
+                    if (this._vocab[idx]) bytes.push(...this._vocab[idx]);
+                }
+                return this._fromUtf(bytes);
+            }
+
+            getTokenText(tokenId) {
+                return this._vocab[tokenId] ? this._fromUtf(this._vocab[tokenId]) : '';
+            }
+        }
+
+        let tokenizer = null;
+        let showIds = false;
+
+        const tokenColors = [
+            '#e8f5e9', '#fce4ec', '#e3f2fd', '#fff8e1', '#f3e5f5',
+            '#fff3e0', '#e0f2f1', '#ffebee', '#e8eaf6', '#e8f5e9',
+            '#fffde7', '#f3e5f5', '#e0f7fa', '#fce4ec', '#f1f8e9',
+            '#ede7f6', '#e1f5fe', '#fff3e0', '#e0f2f1', '#fce4ec'
+        ];
+
+        const borderColors = [
+            '#81c784', '#f06292', '#64b5f6', '#ffd54f', '#ba68c8',
+            '#ffb74d', '#4db6ac', '#e57373', '#7986cb', '#81c784',
+            '#fff176', '#ce93d8', '#4dd0e1', '#f06292', '#aed581',
+            '#b39ddb', '#4fc3f7', '#ffb74d', '#4db6ac', '#f06292'
+        ];
+
+        function getTokenColor(index) {
+            return tokenColors[index % tokenColors.length];
+        }
+
+        function getBorderColor(index) {
+            return borderColors[index % borderColors.length];
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatTokenText(text) {
+            return escapeHtml(text).replace(/ /g, '&nbsp;').replace(/\n/g, '↵');
+        }
+
+        function tokenizeInput() {
+            if (!tokenizer) return;
+
+            const inputText = document.getElementById('inputText').value;
+            const tokensDisplay = document.getElementById('tokensDisplay');
+            
+            if (!inputText) {
+                tokensDisplay.innerHTML = '<span class="placeholder-text">Tokens will appear here...</span>';
+                updateStats(0, 0);
+                return;
+            }
+
+            const tokens = tokenizer.encode(inputText);
+            
+            let html = '';
+            for (let i = 0; i < tokens.length; i++) {
+                const tokenId = tokens[i];
+                const tokenText = tokenizer.getTokenText(tokenId);
+                const bg = getTokenColor(i);
+                const border = getBorderColor(i);
+                const displayText = showIds ? `${tokenId}` : formatTokenText(tokenText);
+                
+                html += `<span class="token" style="background-color: ${bg}; border-bottom-color: ${border};" 
+                    onmouseenter="showTooltip(event, ${tokenId}, '${escapeHtml(tokenText).replace(/'/g, "\\'").replace(/\n/g, '\\n')}')"
+                    onmouseleave="hideTooltip()">${displayText}</span>`;
+            }
+            
+            tokensDisplay.innerHTML = html;
+            updateStats(tokens.length, inputText.length);
+        }
+
+        function updateStats(tokenCount, charCount) {
+            document.getElementById('statTokens').textContent = tokenCount;
+            document.getElementById('statChars').textContent = charCount;
+            document.getElementById('statRatio').textContent = tokenCount > 0 
+                ? (charCount / tokenCount).toFixed(2) : '0.00';
+        }
+
+        function showTooltip(event, tokenId, tokenText) {
+            const tooltip = document.getElementById('tooltip');
+            const displayText = tokenText.replace(/\\n/g, '↵').replace(/ /g, '·');
+            tooltip.innerHTML = `<b>${tokenId}</b> "${displayText}"`;
+            tooltip.style.left = (event.pageX + 10) + 'px';
+            tooltip.style.top = (event.pageY - 30) + 'px';
+            tooltip.classList.add('visible');
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').classList.remove('visible');
+        }
+
+        function toggleIds() {
+            showIds = !showIds;
+            document.getElementById('idsToggle').classList.toggle('active', showIds);
+            tokenizeInput();
+        }
+
+        async function loadTokenizer() {
+            try {
+                const response = await fetch('tokenito.json');
+                const data = await response.json();
+                tokenizer = new TokenitoRegex(data.merges);
+                
+                document.getElementById('statVocab').textContent = tokenizer.vocabSize;
+                document.getElementById('tokensDisplay').innerHTML = 
+                    '<span class="placeholder-text">Tokens will appear here...</span>';
+                document.getElementById('inputText').value = "A room of one's own";
+                tokenizeInput();
+            } catch (e) {
+                document.getElementById('tokensDisplay').innerHTML = 
+                    `<span style="color: #c62828;">Failed to load tokenizer: ${e.message}</span>`;
+            }
+        }
+
+        loadTokenizer();
+    </script>
+</body>
+</html>
